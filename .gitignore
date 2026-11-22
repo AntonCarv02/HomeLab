@@ -28,4 +28,7 @@ homelab_key.pub
 .DS_Store
 Thumbs.db
 
+.gitignore
+
+
 CLAUDE.md
