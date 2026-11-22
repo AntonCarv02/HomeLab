@@ -7,30 +7,48 @@ log()  { printf '\033[1;34m[deploy]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*"; }
 err()  { printf '\033[1;31m[error]\033[0m %s\n' "$*" >&2; }
 
+# --- repo root ---
+# Resolved from this file's location (scripts/deploy/lib.sh), so it does not
+# depend on the caller's cwd.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
 # --- repo sync ---
 # On manual runs, pull latest before doing anything else.
 # Skipped in CI — actions/checkout already has the verified commit.
 if [[ "${CI:-false}" != "true" ]]; then
-  _repo_root="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
   log "Pulling latest (CI not set — manual run)"
-  git -C "$_repo_root" pull
-  unset _repo_root
+  git -C "$REPO_ROOT" pull
 fi
 
 # --- env loading ---
-# Loads .env into the environment if present (local runs).
+# Loads $REPO_ROOT/.env into the environment if present (local runs).
 # In CI the vars are already injected as environment variables, so .env is absent
 # and this is skipped — same script works in both contexts.
 load_env() {
-  if [[ -f .env ]]; then
-    log "Loading .env"
+  local env_file="$REPO_ROOT/.env"
+  if [[ -f "$env_file" ]]; then
+    log "Loading $env_file"
     set -a
-    # shellcheck disable=SC1091
-    source .env
+    # shellcheck disable=SC1090
+    source "$env_file"
     set +a
   else
-    log ".env not found — assuming variables are already in the environment (CI)"
+    log "$env_file not found — assuming variables are already in the environment (CI)"
   fi
+}
+
+# --- required vars ---
+# Fails if any named variable is unset or empty. Call after load_env and before
+# apply_manifests, so envsubst never renders an empty value into a Secret.
+require_env() {
+  local missing=0 v
+  for v in "$@"; do
+    if [[ -z "${!v:-}" ]]; then
+      err "Required variable not set or empty: $v"
+      missing=1
+    fi
+  done
+  return "$missing"
 }
 
 # --- validation ---

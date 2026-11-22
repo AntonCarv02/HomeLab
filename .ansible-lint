@@ -1,0 +1,6 @@
+---
+# Roles usam nomes com hifen por convencao do repo (ex: github-runner,
+# immich-storage). Hifens sao validos no Ansible, por isso desligamos a regra
+# role-name em vez de renomear todas as roles.
+skip_list:
+  - role-name

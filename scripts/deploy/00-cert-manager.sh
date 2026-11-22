@@ -17,10 +17,9 @@ CLUSTER_ISSUER="$ROOT_DIR/k8s/cert-manager/cluster-issuer.yml"
 
 log "=== cert-manager ==="
 
-# 1. Client dry-run the ClusterIssuer (offline structural check only).
-#    NOTE: this does NOT validate the cert-manager CRD schema yet (CRDs not
-#    installed until the Helm step below). Server-dry-run after Helm covers that.
-client_dry_run "$CLUSTER_ISSUER"
+# 1. No client dry-run here: ClusterIssuer is a cert-manager CRD kind, and
+#    kubectl --dry-run=client cannot resolve it on a clean cluster until the
+#    Helm step below installs the CRDs. Server dry-run (step 3) covers it.
 
 # 2. Helm install cert-manager (idempotent). Establishes the CRDs.
 log "Installing cert-manager $CERT_MANAGER_VERSION via Helm (OCI chart)"

@@ -16,7 +16,7 @@ variable "proxmox_password" {
 
 variable "ssh_public_key" {
   type        = string
-  description = "SSH public key for LXC container access"
+  description = "SSH public key injected via cloud-init for VM access"
 }
 
 variable "vm_clone" {

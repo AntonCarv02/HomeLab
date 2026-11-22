@@ -1,16 +1,23 @@
 ---
-- name: Configure homelab LXC container
+- name: Configure homelab VM
   hosts: homelab
   become: true
   vars_files:
     - vault.yml
     - vars.yml
   roles:
-    - common
-    - tailscale
-    - k3s
-    - duckdns
-    - github-runner
+    - role: common
+      tags: [common]
+    - role: tailscale
+      tags: [tailscale]
+    - role: k3s
+      tags: [k3s]
+    - role: duckdns
+      tags: [duckdns]
+    - role: github-runner
+      tags: [github-runner]
+    - role: immich-storage
+      tags: [immich-storage]
 
 - name: Configure Proxmox host
   hosts: proxmox
@@ -19,4 +26,5 @@
     - vault.yml
     - vars.yml
   roles:
-    - kubectl
+    - role: kubectl
+      tags: [kubectl]

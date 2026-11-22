@@ -1,0 +1,44 @@
+---
+- name: Gather device facts
+  ansible.builtin.setup:
+    gather_subset:
+      - hardware
+
+- name: Assert target device exists and is large enough
+  ansible.builtin.assert:
+    that:
+      - (immich_storage_device | basename) in ansible_facts.devices
+      - (ansible_facts.devices[immich_storage_device | basename].size | regex_replace(' GB$', '') | float) >= immich_storage_min_size_gb
+    fail_msg: "{{ immich_storage_device }} ausente ou mais pequeno que {{ immich_storage_min_size_gb }}GB. Abortar para nao formatar disco errado."
+
+- name: Create ext4 filesystem (idempotent, labelled)
+  community.general.filesystem:
+    dev: "{{ immich_storage_device }}"
+    fstype: ext4
+    opts: "-L {{ immich_storage_label }}"
+    # sem force: nunca reformata um disco que ja tenha fs
+
+- name: Create mount point
+  ansible.builtin.file:
+    path: "{{ immich_storage_mount }}"
+    state: directory
+    mode: "0755"
+
+- name: Mount by label and persist in fstab
+  ansible.posix.mount:
+    path: "{{ immich_storage_mount }}"
+    src: "LABEL={{ immich_storage_label }}"
+    fstype: ext4
+    opts: defaults,nofail
+    state: mounted
+
+- name: Create immich subdirectories
+  ansible.builtin.file:
+    path: "{{ immich_storage_mount }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - library
+    - postgres

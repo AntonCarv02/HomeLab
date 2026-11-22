@@ -1,0 +1,5 @@
+---
+immich_storage_device: /dev/sdb
+immich_storage_mount: /mnt/immich
+immich_storage_label: immich
+immich_storage_min_size_gb: 250 # scsi1 = 300G, guarda contra apontar ao disco errado
