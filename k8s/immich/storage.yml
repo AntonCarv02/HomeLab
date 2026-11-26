@@ -1,0 +1,66 @@
+---
+# StorageClass sem provisioner: os PVs são estáticos, criados à mão abaixo.
+# WaitForFirstConsumer é obrigatório para volumes `local` (bind só quando o pod
+# é agendado). Retain: apagar o PVC não apaga os dados no disco.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: immich-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+# PV da library → /mnt/immich/library no disco dedicado (scsi1, ext4 label immich).
+# claimRef reserva este PV para o PVC homelab/immich-library (binding 1:1).
+# capacity em volumes `local` NÃO é enforçada: o limite real é o ext4 de 280G
+# partilhado com o postgres. O número é só para o matching de binding.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-library-pv
+spec:
+  capacity:
+    storage: 230Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: immich-local
+  local:
+    path: /mnt/immich/library
+  claimRef:
+    namespace: homelab
+    name: immich-library
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - homelab
+---
+# PV do Postgres → /mnt/immich/postgres no mesmo disco.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-postgres-pv
+spec:
+  capacity:
+    storage: 50Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: immich-local
+  local:
+    path: /mnt/immich/postgres
+  claimRef:
+    namespace: homelab
+    name: immich-postgres
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - homelab

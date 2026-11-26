@@ -10,7 +10,7 @@
   args:
     creates: /usr/local/bin/k3s
   environment:
-    INSTALL_K3S_EXEC: "--snapshotter=native --write-kubeconfig-mode 644"
+    INSTALL_K3S_EXEC: "--write-kubeconfig-mode 644"
 
 - name: Enable and start k3s service
   ansible.builtin.service:

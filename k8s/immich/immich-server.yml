@@ -1,13 +1,17 @@
+---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: immich-library
   namespace: homelab
 spec:
-  accessModes: ["ReadWriteOnce"]
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: immich-local
+  volumeName: immich-library-pv
   resources:
     requests:
-      storage: 50Gi
+      storage: 230Gi
 ---
 apiVersion: v1
 kind: Service
@@ -30,6 +34,8 @@ metadata:
   namespace: homelab
 spec:
   replicas: 1
+  strategy:
+    type: Recreate # RWO: nunca dois pods a montar a library durante rollout
   selector:
     matchLabels:
       app: immich-server
@@ -40,7 +46,10 @@ spec:
     spec:
       containers:
         - name: immich-server
-          image: ghcr.io/immich-app/immich-server:v2.7.5
+          image: ghcr.io/immich-app/immich-server:v2.7.5  
+          # DB_* e REDIS_* vêm do ConfigMap. DB_PASSWORD do Secret.
+          # Sem ML env: ML configura-se na UI de admin. Sem o serviço de ML os
+          # jobs de smart-search/faces falham na fila, o server arranca na mesma.
           envFrom:
             - configMapRef:
                 name: immich-config
@@ -54,7 +63,7 @@ spec:
             - containerPort: 2283
           volumeMounts:
             - name: library
-              mountPath: /data
+              mountPath: /data # IMMICH_MEDIA_LOCATION default
       volumes:
         - name: library
           persistentVolumeClaim:
